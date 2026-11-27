@@ -97,18 +97,18 @@ function SortButton:OnClick(button)
 end
 
 function SortButton:OnLocking()
-	if not Addon.lockMode then
-		Addon.lockMode = Sushi.HelpTip(self.frame, L.ConfigurationMode, self:IsFarRight() and 'RIGHT' or 'LEFT', self:IsFarRight() and -23 or 23,0)
-		                       :SetCall('OnClose', function() self:OnLocking() end)
+	if not self.frame.editMode then
+		self.frame.editMode = Sushi.HelpTip(self.frame, L.ConfigurationMode, self:IsFarRight() and 'RIGHT' or 'LEFT', self:IsFarRight() and -23 or 23,0)
+		                           :SetCall('OnClose', function() self:OnLocking() end)
 
 		PlaySound(SOUNDKIT.IG_MAINMENU_OPEN)
 		PlaySound(54131)
 	else
-		Addon.lockMode:Release()
-		Addon.lockMode = nil
+		self.frame.editMode:Release()
+		self.frame.editMode = nil
 
 		PlaySound(SOUNDKIT.IG_MAINMENU_CLOSE)
 	end
 
-	self:SendSignal('LOCKING_TOGGLED')
+	self:SendFrameSignal('EDIT_TOGGLED')
 end

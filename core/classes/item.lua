@@ -48,10 +48,16 @@ function Item:Construct()
 	b.IconGlow:SetPoint('CENTER')
 	b.IconGlow:SetSize(67, 67)
 
-	b.IgnoredOverlay = b:CreateTexture(nil, 'OVERLAY', nil, 1)
-	b.IgnoredOverlay:SetTexture(255353)
-	b.IgnoredOverlay:SetAllPoints(b)
-	b.IgnoredOverlay:Hide()
+	b.LockedMarker = b:CreateTexture(nil, 'OVERLAY', nil, 1)
+	b.LockedMarker:SetTexture(255353)
+	b.LockedMarker:SetAllPoints(b)
+	b.LockedMarker:Hide()
+
+	b.BreakMarker = b:CreateTexture(nil, 'OVERLAY', nil, 2)
+	b.BreakMarker:SetAtlas('perks-icon-rotate-left')
+	b.BreakMarker:SetPoint('BOTTOMRIGHT', -2, 2)
+	b.BreakMarker:SetSize(14, 14)
+	b.BreakMarker:Hide()
 
 	for i = 1, 3 do
 		local fade = b.FlashFind:CreateAnimation('Alpha')
@@ -95,17 +101,28 @@ end
 --[[ Interaction ]]--
 
 function Item:PostClick(button)
-	if Addon.lockMode then
-		local locked = GetOrCreateTableEntry(self:GetBagInfo(self:GetBag()), 'locked')
-		locked[self:GetID()] = not locked[self:GetID()] or nil
-		self:SendSignal('LOCKING_TOGGLED')
+	if self.frame.editMode then
+		PlaySound(823)
+
+		if button == 'LeftButton' then
+			local locked = GetOrCreateTableEntry(self:GetBagInfo(self:GetBag()), 'locked')
+			locked[self:GetID()] = not locked[self:GetID()] or nil
+			self:SendFrameSignal('EDIT_TOGGLED')
+		else
+			local breaks = self:GetProfile().breaks
+			local hasBreak = GenerateClosure(tContains, breaks, self.index);
+			(hasBreak() and tDeleteItem or tinsert)(breaks, self.index); sort(breaks)
+			
+			self:SendFrameSignal('FILTERS_CHANGED')
+		end
 	elseif Addon.sets.flashFind and self.hasItem and IsAltKeyDown() and button == 'LeftButton' then
 		self:SendSignal('FLASH_ITEM', self.info.itemID)
+		PlaySound(39517)
 	end
 end
 
 function Item:OnEnter()
-	if self:IsCached() or Addon.lockMode then
+	if self:IsCached() or self.frame.editMode then
 		self:AttachDummy()
 	elseif self.hasItem then
 		self:ShowTooltip()
@@ -128,8 +145,8 @@ function Item:Update(info)
 	
 	self:UpdateFocus()
 	self:UpdateBorder()
-	self:UpdateIgnored()
 	self:UpdateUpgradeIcon()
+	self:UpdateEdit()
 	self:UpdateSecondary()
 
 	if self.hasItem and GameTooltip:IsOwned(self) then
@@ -207,18 +224,19 @@ function Item:UpdateSearch()
 	end
 end
 
-function Item:UpdateIgnored()
-	local cache = Addon.lockMode and self:GetBagInfo(self:GetBag())
-	self.IgnoredOverlay:SetShown(cache and cache.locked and cache.locked[self:GetID()])
-end
-
 function Item:UpdateUpgradeIcon()
 	local isUpgrade = self:IsUpgrade()
 	self.UpgradeIcon:SetShown(isUpgrade)
 
 	if isUpgrade == nil then
-		self:Delay(0.5, 'UpdateUpgradeIcon')
+		self:Delay(0.2, 'UpdateUpgradeIcon')
 	end
+end
+
+function Item:UpdateEdit()
+	local cache = self.frame.editMode and self:GetBagInfo(self:GetBag())
+	self.BreakMarker:SetShown(self.frame.editMode and tContains(self:GetProfile().breaks, self.index))
+	self.LockedMarker:SetShown(cache and cache.locked and cache.locked[self:GetID()])
 end
 
 
