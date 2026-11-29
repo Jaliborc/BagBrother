@@ -66,6 +66,6 @@ L.ConfirmDelete = 'Sind Sie sicher, dass Sie die zwischengespeicherten Daten von
 L.ConfirmTransfer = 'Einlagern von Gegenständen wird alle Modifikationen entfernen und sie nicht handelbar und nicht rückgängig machbar machen.|n|nMöchten Sie fortfahren?'
 L.CannotPurchaseVault = 'Sie haben nicht genug Geld, um den Leerenlager-Service freizuschalten|n|n|cffff2020Kosten: %s|r'
 L.PurchaseVault = 'Möchten Sie den Leerenlager-Service freischalten?|n|n|cffffd200Kosten:|r %s'
-L.ConfigurationMode = 'Du befindest dich nun im Konfigurationsmodus für das clientseitige Sortieren.|n|nKlicke auf Gegenstandsplätze, um festzulegen, ob sie beim Sortieren gesperrt werden sollen.'
+L.ConfigurationMode = 'Konfigurationsmodus für Gegenstandsplätze:|n|n|A:NPE_LeftClick:20:20:0:-7|a Klicke auf Plätze, um sie vom Sortieren auszunehmen |cff808080(Blizzards Sortierung muss deaktiviert sein)|r|n|A:NPE_RightClick:20:20:0:-7|a Füge einen Layoutumbruch ein'
 L.OutOfDate = 'Deine Version von |cffffd200%s|r ist möglicherweise veraltet!|n%s hat Version |cff82c5ff%s|r gemeldet. Bitte aktualisiere, falls dies zutrifft.'
 L.InvalidVersion = 'Deine Kopie von |cffffd200%s|r ist entweder beschädigt oder illegal.|nBitte lade kostenlos eine offizielle Version herunter.'

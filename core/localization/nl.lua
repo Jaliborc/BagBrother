@@ -66,6 +66,6 @@ L.ConfirmDelete = 'Weet je zeker dat je de cachegegevens van %s wilt verwijderen
 L.ConfirmTransfer = 'Door items te storten worden alle aanpassingen verwijderd en worden ze niet-verhandelbaar en niet-terugbetaalbaar.|n|nWilt u doorgaan?'
 L.CannotPurchaseVault = 'Je hebt niet genoeg geld om de Lege Opslagdienst te ontgrendelen|n|n|cffff2020Kosten: %s|r'
 L.PurchaseVault = 'Wilt u de Lege Opslagdienst ontgrendelen?|n|n|cffffd200Kosten:|r %s'
-L.ConfigurationMode = 'Je bevindt je nu in de configuratiemodus voor sorteren aan de clientzijde.|n|nKlik op itemvakken om te schakelen of ze moeten worden vergrendeld tijdens het sorteren.'
+L.ConfigurationMode = 'Configuratiemodus voor itemvakken:|n|n|A:NPE_LeftClick:20:20:0:-7|a Klik op vakken om ze bij het sorteren over te slaan |cff808080(de sorteerfunctie van Blizzard moet zijn uitgeschakeld)|r|n|A:NPE_RightClick:20:20:0:-7|a Voeg een onderbreking toe'
 L.OutOfDate = 'Je |cffffd200%s|r versie is mogelijk verouderd!|n%s rapporteerde versie |cff82c5ff%s|r te hebben, update indien dit klopt.'
 L.InvalidVersion = 'Je kopie van |cffffd200%s|r is beschadigd of illegaal.|nDownload gratis een officiële build.'
