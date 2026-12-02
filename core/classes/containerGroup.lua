@@ -21,6 +21,21 @@ function Items:RegisterEvents()
 	end
 end
 
+function Items:ShouldBagBreak(a, b)
+	local mode = self:GetProfile().bagBreak
+	if mode == 1 then
+		return a~=b and a*b <= 0
+	elseif mode == 1.5 then
+		if a ~= b then
+			if a <= 0 or b <= 0 or a == 9 or b == 9 then
+				return true
+			end
+			return (a <= 2) ~= (b <= 2) or (a <= 4) ~= (b <= 4)
+		end
+	end
+	return mode == 2
+end
+
 function Items:BAGS_UPDATED(queue)
 	local dynamic = self:IsDynamic()
 	for i, bag in ipairs(self.bags) do

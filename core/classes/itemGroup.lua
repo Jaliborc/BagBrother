@@ -95,7 +95,8 @@ function Items:Layout()
 
 	-- Group slots
 	local profile = self:GetProfile()
-	local breaks, bagBreak, reverseBags, reverseSlots = profile.breaks, profile.bagBreak, profile.reverseBags, profile.reverseSlots
+	local reverseBags, reverseSlots = profile.reverseBags, profile.reverseSlots
+	local breaks = Mixin({}, profile.breaks)
 	local group = 0
 
 	for k = reverseBags and #self.bags or 1, reverseBags and 1 or #self.bags, reverseBags and -1 or 1 do
@@ -107,8 +108,7 @@ function Items:Layout()
 			local family = self:GetBagFamily(bag)
 			local slots = self.byBag[bag]
 
-			local split = bagBreak == 2 or family ~= group and (bagBreak == 1.5 or bagBreak == 1 and family * group <= 0)
-			if split and #self.buttons > breaks[#breaks] then
+			if self:ShouldBagBreak(family, group) and #self.buttons > breaks[#breaks] then
 				tinsert(breaks, #self.buttons)
 			end
 
@@ -176,3 +176,5 @@ function Items:IsDynamic()
 		end
 	end
 end
+
+function Items:ShouldBagBreak() end
