@@ -64,6 +64,30 @@ end
 
 function Settings:Upgrade() -- all code temporary, will be removed eventually
 	xpcall(function()
+		local function repairBreaks(profile)
+			for _, frame in pairs(profile) do
+				if type(frame) == 'table' then
+					local breaks = frame.breaks
+					if type(breaks) ~= 'table' then
+						frame.breaks = {}
+					else
+						for i = #breaks, 1, -1 do
+							if breaks[i] == 0 then
+								tremove(breaks, i)
+							end
+						end
+					end
+				end
+			end
+		end
+
+		repairBreaks(Addon.sets.global)
+		for _, owners in pairs(Addon.sets.profiles) do
+			for _, profile in pairs(owners) do
+				repairBreaks(profile)
+			end
+		end
+
 		if BrotherBags.forever and Addon.IsForever then
 			local old = BrotherBags.forever
 			local ruleset = 

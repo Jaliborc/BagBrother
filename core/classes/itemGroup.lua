@@ -96,7 +96,7 @@ function Items:Layout()
 	-- Group slots
 	local profile = self:GetProfile()
 	local reverseBags, reverseSlots = profile.reverseBags, profile.reverseSlots
-	local breaks = Mixin({}, profile.breaks)
+	local breaks = {0}
 	local group = 0
 
 	for k = reverseBags and #self.bags or 1, reverseBags and 1 or #self.bags, reverseBags and -1 or 1 do
@@ -108,8 +108,8 @@ function Items:Layout()
 			local family = self:GetBagFamily(bag)
 			local slots = self.byBag[bag]
 
-			if self:ShouldBagBreak(family, group) and #self.buttons > breaks[#breaks] then
-				tinsert(breaks, #self.buttons)
+			if self:ShouldBagBreak(family, group) then
+				tInsertUnique(breaks, #self.buttons)
 			end
 
 			for slot = reverseSlots and numSlots or 1, reverseSlots and 1 or numSlots, reverseSlots and -1 or 1 do
@@ -128,6 +128,9 @@ function Items:Layout()
 			group = family
 		end
 	end
+
+	tAppendAll(breaks, profile.breaks)
+	sort(breaks)
 
 	-- Layout items
 	local columns, scale, size, transposed = self:LayoutTraits(breaks)
