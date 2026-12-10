@@ -14,7 +14,7 @@ Sort.Properties = {
 	'quality',
 	'iconFileID', 'level', 'itemID',
 	'stackOrder',
-	'family'
+	'family', 'inFamily'
 }
 
 
@@ -157,13 +157,15 @@ function Sort:GetOrder(spaces, family)
 	local sign = family < 0
 
 	for _, space in ipairs(spaces) do
-		local item = space.item
-		if item.itemID and not item.sorted and (space.family < 0) == sign and self:FitsIn(item.itemID, family) then
-			tinsert(order, space.item)
+		local inFamily = space.family == family or nil
+		if inFamily then
+			tinsert(slots, space)
 		end
 
-		if space.family == family then
-			tinsert(slots, space)
+		local item = space.item
+		if item.itemID and not item.sorted and (space.family < 0) == sign and self:FitsIn(item.itemID, family) then
+			item.inFamily = inFamily
+			tinsert(order, item)
 		end
 	end
 

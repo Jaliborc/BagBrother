@@ -87,6 +87,8 @@ local itemDatabase = {
 	[152512] = { "Monelite Ore", "item:152512", 1, 50, 1, Enum.ItemClass.Tradeskill, 7, 200, "", true, 0x0008 },
 	-- Gem (Family 256)
 	[153706] = { "Kraken's Eye", "item:153706", 3, 50, 1, Enum.ItemClass.Gem, 0, 20, "", true, 256 },
+	-- Arrow (Family 1 = quiver)
+	[2512] = { 'Wooden Arrow', 'item:2512', 1, 1, 1, Enum.ItemClass.Weapon, 0, 200, '', false, 1 },
 	-- Bag item
 	[21841] = { "Netherweave Bag", "item:21841", 1, 60, 1, Enum.ItemClass.Container, 0, 1, "INVTYPE_BAG", false, 0 },
 	-- Consumable potion
@@ -689,6 +691,142 @@ do
 	assertEqual(assigned[32][1], 152510, "Herb bag claims Anchor Weed before reagent bag")
 	assertEqual(#assigned[0x80000], 1, "Reagent bag (0x80000) receives remaining crafting reagent")
 	assertEqual(assigned[0x80000][1], 33470, "Reagent bag receives Frostweave Cloth only")
+end
+
+-- =========================================================================
+-- Test 13: Identical Stack Overflow Must Not Plan No-Op Swaps (Bagnon #2236, #2232)
+-- =========================================================================
+print("\n[Test 13] Identical Stack Overflow (Bagnon #2236, #2232)")
+do
+	-- Wooden Arrow (2512) carries item family 1 (quiver). A full quiver (bag
+	-- family 1, 4 slots) plus one identical full stack in the backpack
+	-- reproduces #2236: the overflow stack ties every quiver stack under
+	-- ItemRule, and the space.index tiebreak ranks it above them because the
+	-- backpack is iterated first, pushing one quiver stack past the
+	-- min(#order, #slots) cutoff. The plan then swaps two identical stacks -
+	-- a visible no-op that the next Run replans forever. #2232 is the same
+	-- regression reached through the CLEANUP button on the TBC Anniversary client.
+	local arrow = 2512
+	local fullStack = function()
+		return { itemID = arrow, stackCount = 200, quality = 1 }
+	end
+
+	-- counts every PickupItem call made by Sort:Move
+	local pickups = 0
+
+	local newTarget = function(reverseSort, backpackCount)
+		local state = {
+			[0] = { [1] = fullStack() },
+			[1] = { fullStack(), fullStack(), fullStack(), fullStack() },
+		}
+		state[0][1].stackCount = backpackCount or 200
+		local cursor = nil
+
+		return {
+			id = 'inventory',
+			profile = { partialFirst = false, reverseSort = reverseSort },
+			Bags = { 0, 1 },
+			GetBagInfo = function(self, bag) return {} end,
+			GetBagFamily = function(self, bag) return bag == 0 and 0 or 1 end,
+			NumSlots = function(self, bag) return bag == 0 and 2 or 4 end,
+			IsCached = function(self) return false end,
+			GetItemInfo = function(self, bag, slot)
+				local item = state[bag][slot]
+				if item then
+					return { itemID = item.itemID, stackCount = item.stackCount, quality = item.quality }
+				end
+				return Addon.None
+			end,
+			PickupItem = function(bag, slot)
+				pickups = pickups + 1
+				if not cursor then
+					cursor = { bag = bag, slot = slot }
+				else
+					state[cursor.bag][cursor.slot], state[bag][slot] = state[bag][slot], state[cursor.bag][cursor.slot]
+					cursor = nil
+				end
+			end,
+		}
+	end
+
+	local function countIdenticalSwaps(spaces)
+		local violations = 0
+		for _, family in ipairs(Sort:GetFamilies(spaces)) do
+			local order, slots = Sort:GetOrder(spaces, family)
+			local n = min(#order, #slots)
+			Sort:OptimizeOrder(order, slots, n)
+			for index = 1, n do
+				local goal, item = slots[index], order[index]
+				item.sorted = true
+				local current = goal.item
+				if current ~= item and current.itemID and current.itemID == item.itemID
+						and (current.stackCount or 1) == (item.stackCount or 1) then
+					violations = violations + 1
+				end
+			end
+		end
+		return violations
+	end
+
+	Sort.target = newTarget(false, 100)
+	Sort.target.profile.partialFirst = true
+	local order = Sort:GetOrder(Sort:GetSpaces(), 1)
+	assertEqual(order[1].stackCount, 100,
+		'partial-first ranks a backpack stack ahead of full stacks in the quiver')
+
+	local target = newTarget(false)
+
+	Sort.target = target
+	assertEqual(countIdenticalSwaps(Sort:GetSpaces()), 0,
+		'plan never pairs a slot with an identical stack from outside the cutoff')
+
+	-- drive the Run/Delay loop headlessly: Iterate only stops once a full pass
+	-- plans no Move. Pre-fix the quiver oscillates between two identical-looking
+	-- states forever; post-fix the first pass finds everything already in place.
+	local pending, stopped = 0, false
+	local origDelay, origDelaying, origStop = Sort.Delay, Sort.Delaying, Sort.Stop
+
+	Sort.Delay = function(self, seconds, method)
+		if method == 'Run' then
+			pending = pending + 1
+		end
+	end
+	Sort.Delaying = function(self, method)
+		return method == 'Run' and pending > 0
+	end
+	Sort.Stop = function()
+		stopped = true
+	end
+
+	Sort.target = target
+	local runs = 0
+	repeat
+		runs = runs + 1
+		Sort:Run()
+	until stopped or runs >= 8
+
+	Sort.Delay, Sort.Delaying, Sort.Stop = origDelay, origDelaying, origStop
+	Sort.target = nil
+
+	assertTrue(stopped, 'sort converges instead of swap-looping forever')
+	assertTrue(runs <= 3, 'sort converges within a few passes')
+	assertEqual(pickups, 0, 'identical stacks already in place are never picked up')
+
+	-- #2232 detail: with reverseSort the spaces list is mirrored, quiver spaces
+	-- take the low indices and the overflow stack ranks last - the plan is clean
+	-- even pre-fix, which is why the reporter's reverse option was unaffected.
+	Sort.target = newTarget(true)
+	assertEqual(countIdenticalSwaps(Sort:GetSpaces()), 0,
+		'reverse-sort plan is also free of identical-stack swaps')
+
+	local partialFirstTarget = newTarget(false, 100)
+	partialFirstTarget.profile.partialFirst = true
+	Sort.target = partialFirstTarget
+	Sort:Run()
+	assertEqual(partialFirstTarget:GetItemInfo(1, 1).stackCount, 100,
+		'partial-first moves the backpack stack into the first slot of a full quiver')
+	assertEqual(partialFirstTarget:GetItemInfo(0, 1).stackCount, 200,
+		'the displaced full quiver stack moves to the backpack')
 end
 
 -- =========================================================================

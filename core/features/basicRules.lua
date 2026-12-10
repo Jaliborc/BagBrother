@@ -52,7 +52,7 @@ do
 	end
 end
 
-if C.EquipmentSet.GetEquipmentSetIDs then
+if WOW_PROJECT_ID ~= WOW_PROJECT_CLASSIC then
 	local function registerSets()
 		for id in Rules:Iterate() do
 			if string.sub(id, 1, 4) == 'set#' then

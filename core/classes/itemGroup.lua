@@ -129,7 +129,9 @@ function Items:Layout()
 		end
 	end
 
-	tAppendAll(breaks, profile.breaks)
+	for _, index in ipairs(profile.breaks or Addon.None) do
+		tInsertUnique(breaks, index)
+	end
 	sort(breaks)
 
 	-- Layout items
