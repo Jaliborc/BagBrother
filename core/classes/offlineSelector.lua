@@ -163,9 +163,9 @@ function OfflineSelector:AddOwner(parent, owner)
 		end)
 
 		if owner.offline then
-			local edit = MenuTemplates.AttachAutoHideCancelButton(check)
-			edit:SetPoint('RIGHT', fav, 'LEFT', -2,0)
-			edit:SetScript('OnClick', function()
+			local del = MenuTemplates.AttachAutoHideCancelButton(check)
+			del:SetPoint('RIGHT', fav, 'LEFT', -2,0)
+			del:SetScript('OnClick', function()
 				Sushi.Popup {
 					text = L.ConfirmDelete:format(name), button1 = OKAY, button2 = CANCEL,
 					whileDead = 1, exclusive = 1, hideOnEscape = 1,
@@ -175,7 +175,7 @@ function OfflineSelector:AddOwner(parent, owner)
 				menu:Close()
 			end)
 
-			MenuUtil.HookTooltipScripts(edit, function(tip)
+			MenuUtil.HookTooltipScripts(del, function(tip)
 				GameTooltip_SetTitle(tip, DELETE)
 			end)
 		end

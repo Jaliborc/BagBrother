@@ -53,17 +53,32 @@ function Frame:CreateCheckboxes(drop, rules)
 	local isInstalled = function(id)
 		return Addon.Rules:Get(id) and 1 or 0 end
 
+	local groups = {}
 	local anchor = self:GetParent()
 	local enabled, frame = anchor.rules, anchor.frame
 
 	local sorted = GetPairsArray(rules)
 	sort(sorted, function(a, b)
+		local ga, gb = a.value.group, b.value.group
+		local sa, sb = type(ga) == 'string', type(gb) == 'string'
+		if sa ~= sb then
+			return sb
+		elseif sa and ga ~= gb then
+			return ga < gb
+		end
 		return a.value.title < b.value.title end)
 
-	for i, entry in pairs(sorted) do 
+	for _, entry in ipairs(sorted) do
 		local rule, id = entry.value, entry.key
 		local title = rule:GetValue('title', frame)
 		local icon = rule:GetIconMarkup(16, frame)
+		local parent = drop
+
+		local group = rule.group
+		if type(group) == 'string' then
+			groups[group] = groups[group] or drop:CreateButton('      ' .. group)
+			parent = groups[group]
+		end
 
 		local isEnabled = GenerateClosure(tContains, enabled, id)
 		local toggle = function()
@@ -71,7 +86,7 @@ function Frame:CreateCheckboxes(drop, rules)
 			frame:SendFrameSignal('FILTERS_CHANGED')
 		end
 
-		local check = drop:CreateCheckbox(icon ..' '.. title, isEnabled, toggle)
+		local check = parent:CreateCheckbox(icon ..' '.. title, isEnabled, toggle)
 		check:SetCanSelect(function() return AccumulateOp(enabled, isInstalled) > 1 or not isEnabled() end)
 		check:AddInitializer(function(check, _, menu)
 			local edit = MenuTemplates.AttachAutoHideGearButton(check)
